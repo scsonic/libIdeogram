@@ -23,11 +23,13 @@ bool ClApi::load() {
     };
 #else
     const char* paths[] = {
+        "libOpenCL.so",
+        "libOpenCL.so.1",
+        "libOpenCL-pixel.so",
+        "libOpenCL-car.so",
         "/vendor/lib64/libOpenCL.so",
         "/system/vendor/lib64/libOpenCL.so",
         "/system/lib64/libOpenCL.so",
-        "libOpenCL.so",
-        "libOpenCL.so.1",
         "/vendor/lib64/egl/libGLES_mali.so",
         "/system/vendor/lib64/egl/libGLES_mali.so",
         "libGLES_mali.so",
