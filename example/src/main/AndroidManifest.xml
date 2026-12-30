@@ -4,6 +4,7 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="Ideogram 4.6"
         android:largeHeap="true"
         android:theme="@android:style/Theme.Material.Light.DarkActionBar">
