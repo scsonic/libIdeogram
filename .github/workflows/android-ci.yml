@@ -1,9 +1,8 @@
-name: Android CI/CD (Build APK & AAR)
+name: Android CI/CD (Auto-Versioned APK & Release)
 
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -19,6 +18,17 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Compute automatic version
+        id: ver
+        run: |
+          VC="${{ github.run_number }}"
+          VN="1.0.${VC}"
+          TAG="v${VN}"
+          echo "version_code=${VC}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VN}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Auto version: ${TAG} (versionCode=${VC})"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -53,29 +63,36 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :ideogram:assembleRelease :example:assembleDebug :example:assembleRelease --no-daemon
+          ./gradlew :ideogram:assembleRelease :example:assembleDebug :example:assembleRelease \
+            -PVERSION_CODE="${{ steps.ver.outputs.version_code }}" \
+            -PVERSION_NAME="${{ steps.ver.outputs.version_name }}" \
+            --no-daemon
 
       - name: Package build artifacts
         run: |
           mkdir -p dist
-          cp example/build/outputs/apk/debug/example-debug.apk dist/libIdeogram-arm64-v8a-debug.apk
-          cp example/build/outputs/apk/release/example-release.apk dist/libIdeogram-arm64-v8a-release.apk
-          cp ideogram/build/outputs/aar/ideogram-release.aar dist/libIdeogram-arm64-v8a-release.aar
+          VN="${{ steps.ver.outputs.version_name }}"
+          cp example/build/outputs/apk/release/example-release.apk "dist/libIdeogram-v${VN}-arm64-v8a-release.apk"
+          cp example/build/outputs/apk/debug/example-debug.apk "dist/libIdeogram-v${VN}-arm64-v8a-debug.apk"
+          cp ideogram/build/outputs/aar/ideogram-release.aar "dist/libIdeogram-v${VN}-arm64-v8a-release.aar"
           ls -lh dist/
 
       - name: Upload APK & AAR artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: libIdeogram-android-arm64-v8a
+          name: libIdeogram-v${{ steps.ver.outputs.version_name }}-arm64-v8a
           path: dist/*
           retention-days: 30
 
-      - name: Publish GitHub Release on version tag (v*)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publish to GitHub Releases
+        if: github.event_name != 'pull_request'
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: libIdeogram ${{ steps.ver.outputs.tag }} (arm64-v8a)
           generate_release_notes: true
+          make_latest: true
           files: |
-            dist/libIdeogram-arm64-v8a-release.apk
-            dist/libIdeogram-arm64-v8a-debug.apk
-            dist/libIdeogram-arm64-v8a-release.aar
+            dist/libIdeogram-v${{ steps.ver.outputs.version_name }}-arm64-v8a-release.apk
+            dist/libIdeogram-v${{ steps.ver.outputs.version_name }}-arm64-v8a-debug.apk
+            dist/libIdeogram-v${{ steps.ver.outputs.version_name }}-arm64-v8a-release.aar

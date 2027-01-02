@@ -17,6 +17,5 @@ outputs/
 *.rgb
 *.apk
 *.aar
-ideogram-debug.keystore
 __pycache__/
 *.pyc
